@@ -10,12 +10,26 @@ import win "core:sys/windows"
 // 6. Handle mouse input.
 // 7. Build our first custom button.
 
+// rectangle
+rect := win.RECT{100, 100, 300, 160}
+hovered: bool
+
+// "contextless"  means the procedure doesnt require oding implicit runtime context
+contains :: proc "contextless" (r: win.RECT, x, y: i32) -> bool {
+	return x >= r.left && x < r.right &&
+	       y >= r.top && y < r.bottom
+}
+
+// "system" the calling convention of the procedure, 
+// making it compatible with what jwindows expects
 window_proc :: proc "system" (
 	hwnd: win.HWND,
 	msg: win.UINT,
 	wp: win.WPARAM,
 	lp: win.LPARAM,
 ) -> win.LRESULT {
+	
+	
 	switch msg {
 		case win.WM_DESTROY:
 			win.PostQuitMessage(0)
@@ -29,15 +43,27 @@ window_proc :: proc "system" (
 
 			brush := win.HBRUSH(win.GetStockObject(win.DC_BRUSH))
 
-			// background
+			// draw background
 			win.SetDCBrushColor(dc, win.RGB(30, 30, 30))
 			win.FillRect(dc, &ps.rcPaint, brush)
-
-			// rectangle
-			rect := win.RECT{100, 100, 300, 160}
-
-			win.SetDCBrushColor(dc, win.RGB(40, 140, 180))
+			
+			// draw rectangle
+			color := hovered ? win.RGB(60, 180, 220) : win.RGB(40, 140, 180)
+			win.SetDCBrushColor(dc, color)
 			win.FillRect(dc, &rect, brush)
+
+			return 0
+			
+		case win.WM_MOUSEMOVE:
+			x := win.GET_X_LPARAM(lp)
+			y := win.GET_Y_LPARAM(lp)
+
+			is_hovered := contains(rect, x, y)
+
+			if hovered != is_hovered {
+				hovered = is_hovered
+				win.InvalidateRect(hwnd, &rect, false)
+			}
 
 			return 0
 	}
