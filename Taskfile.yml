@@ -1,0 +1,24 @@
+version: '3'
+
+vars:
+  STEP: step4
+
+tasks:
+  default:
+    cmds:
+      - task --list
+
+  run:
+    desc: Run the Odin program and keep lesson.exe
+    cmds:
+      - odin run {{.STEP}} -out:lesson.exe -keep-executable
+
+  test:
+    desc: Check Odin syntax and types without running the program
+    cmds:
+      - odin check {{.STEP}}
+
+  clear:
+    desc: Remove the executable created by task run
+    cmds:
+      - rm -f lesson.exe
