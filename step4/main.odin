@@ -1,5 +1,7 @@
 package main
 
+import "base:runtime"
+import "core:fmt"
 import win "core:sys/windows"
 
 // 1. Register a Windows window class.
@@ -10,9 +12,71 @@ import win "core:sys/windows"
 // 6. Handle mouse input.
 // 7. Build our first custom button.
 
+
+UI :: struct {
+	mouse: Mouse_Input,
+	hovered: bool,
+	active: bool,
+}
+
 // rectangle
+ui: UI
+
+Mouse_Event :: enum {
+	None,
+	Move,
+	Press,
+	Release,
+	Leave,
+	Cancel,
+}
+
+Mouse_Input :: struct {
+	x, y: i32,
+	event: Mouse_Event
+}
+
 rect := win.RECT{100, 100, 300, 160}
-hovered: bool
+counter: int
+
+button :: proc(ui: ^UI, rect: win.RECT) -> bool {
+	mouse := ui.mouse
+
+	switch mouse.event {
+		case .Move:
+			ui.hovered = contains(rect, mouse.x, mouse.y)
+
+		case .Press:
+			ui.hovered = contains(rect, mouse.x, mouse.y)
+			ui.active = ui.hovered
+
+		case .Release:
+			ui.hovered = contains(rect, mouse.x, mouse.y)
+			clicked := ui.active && ui.hovered
+			ui.active = false
+
+			return clicked
+
+		case .Leave:
+			ui.hovered = false
+			
+		case .Cancel:
+			ui.active = false
+
+		case .None:
+	}
+	return false
+}
+
+update_title :: proc(hwnd: win.HWND, count: int) {
+	buffer: [64]byte
+	wide_buffer: [64]u16
+
+	title := fmt.bprintf(buffer[:], "Mado UI | Count: %d", count)
+	wide_title := win.utf8_to_wstring(wide_buffer[:], title)
+
+	win.SetWindowTextW(hwnd, wide_title)
+}
 
 // "contextless"  means the procedure doesnt require oding implicit runtime context
 contains :: proc "contextless" (r: win.RECT, x, y: i32) -> bool {
@@ -29,7 +93,7 @@ window_proc :: proc "system" (
 	lp: win.LPARAM,
 ) -> win.LRESULT {
 	
-	
+	context = runtime.default_context()
 	switch msg {
 		case win.WM_DESTROY:
 			win.PostQuitMessage(0)
@@ -48,7 +112,13 @@ window_proc :: proc "system" (
 			win.FillRect(dc, &ps.rcPaint, brush)
 			
 			// draw rectangle
-			color := hovered ? win.RGB(60, 180, 220) : win.RGB(40, 140, 180)
+			color := win.RGB(40, 140, 180)
+			if ui.active && ui.hovered {
+				color = win.RGB(20, 100, 140)
+			} else if ui.hovered {
+				color = win.RGB(60, 180, 220)
+			} 
+			
 			win.SetDCBrushColor(dc, color)
 			win.FillRect(dc, &rect, brush)
 
@@ -60,8 +130,67 @@ window_proc :: proc "system" (
 
 			is_hovered := contains(rect, x, y)
 
-			if hovered != is_hovered {
-				hovered = is_hovered
+			if ui.hovered != is_hovered {
+				ui.hovered = is_hovered
+
+				if ui.hovered {
+					track := win.TRACKMOUSEEVENT{
+						cbSize    = size_of(win.TRACKMOUSEEVENT),
+						dwFlags   = win.TME_LEAVE,
+						hwndTrack = hwnd,
+					}
+
+					win.TrackMouseEvent(&track)
+				}
+				
+				win.InvalidateRect(hwnd, &rect, false)
+			}
+
+			return 0
+
+		case win.WM_MOUSELEAVE:
+			if ui.hovered {
+				ui.hovered = false
+				win.InvalidateRect(hwnd, &rect, false)
+			}
+
+			return 0
+
+		case win.WM_LBUTTONDOWN:
+			x := win.GET_X_LPARAM(lp)
+			y := win.GET_Y_LPARAM(lp)
+
+			if contains(rect, x, y) {
+				ui.active = true
+				win.SetCapture(hwnd)
+				win.InvalidateRect(hwnd, &rect, false)
+			}
+
+			return 0
+
+		case win.WM_LBUTTONUP:
+			x := win.GET_X_LPARAM(lp)
+			y := win.GET_Y_LPARAM(lp)
+			
+			if  ui.active {
+				ui.hovered = contains(rect, x, y)
+				ui.active = false
+				
+				win.ReleaseCapture()
+
+				if ui.hovered {
+					counter += 1
+					update_title(hwnd, counter)
+				}
+				
+				win.InvalidateRect(hwnd, &rect, false)
+			}
+			
+			return 0
+
+		case win.WM_CAPTURECHANGED:
+			if ui.active {
+				ui.active = false
 				win.InvalidateRect(hwnd, &rect, false)
 			}
 
@@ -103,6 +232,8 @@ main :: proc() {
 	if hwnd == nil {
 		panic("failed to create window")
 	}
+
+	update_title(hwnd, counter)
 
 	msg: win.MSG
 
