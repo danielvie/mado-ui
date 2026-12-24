@@ -1,13 +1,15 @@
 package main
 
+Widget_ID :: distinct u32
+
 Rect :: struct {
 	left, top, right, bottom: i32,
 }
 
 UI :: struct {
 	mouse: Mouse_Input,
-	hovered: bool,
-	active: bool,
+	hovered: Widget_ID,
+	active: Widget_ID,
 }
 
 Mouse_Event :: enum {
@@ -30,41 +32,44 @@ contains :: proc "contextless" (r: Rect, x, y: i32) -> bool {
 	       y >= r.top && y < r.bottom
 }
 
-button :: proc(ui: ^UI, rect: Rect) -> bool {
+button :: proc(ui: ^UI, id: Widget_ID, rect: Rect) -> bool {
 	mouse := ui.mouse
 
 	switch mouse.event {
-		case .Move:
-			ui.hovered = contains(rect, mouse.x, mouse.y)
+		case .Move, .Press, .Release:
+			inside := contains(rect, mouse.x, mouse.y)
 
-		case .Press:
-			ui.hovered = contains(rect, mouse.x, mouse.y)
-			ui.active = ui.hovered
+			if inside {
+				ui.hovered = id
+			} else if ui.hovered == id {
+				ui.hovered = 0
+			}
 
-		case .Release:
-			ui.hovered = contains(rect, mouse.x, mouse.y)
-			clicked := ui.active && ui.hovered
-			ui.active = false
+			if mouse.event == .Press && inside {
+				ui.active = id
+			}
 
-			return clicked
-
+			if mouse.event == .Release && ui.active == id {
+				ui.active = 0
+				return inside
+			}
 		case .Leave:
-			ui.hovered = false
+			ui.hovered = 0
 			
 		case .Cancel:
-			ui.active = false
+			ui.active = 0
 
 		case .None:
 	}
 	return false
 }
 
-button_visual :: proc(ui: ^UI, bounds: Rect) -> Draw_Rect {
+button_visual :: proc(ui: ^UI, id: Widget_ID, bounds: Rect) -> Draw_Rect {
 	color := Color{40, 140, 180}
 
-	if ui.active && ui.hovered {
+	if ui.active == id && ui.hovered == id {
 		color = {20, 100, 140}
-	} else if ui.hovered {
+	} else if ui.hovered == id {
 		color = {60, 180, 220}
 	}
 

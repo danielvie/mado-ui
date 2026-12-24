@@ -13,11 +13,11 @@ import win "core:sys/windows"
 // 7. Build our first custom button.
 
 
+Increment_ID :: Widget_ID(1)
+
 // rectangle
 ui: UI
-
 rect := Rect{100, 100, 300, 160}
-
 counter: int
 
 handle_mouse :: proc(
@@ -34,7 +34,7 @@ handle_mouse :: proc(
 		event = event,
 	}
 
-	if button(&ui, rect) {
+	if button(&ui, Increment_ID, rect) {
 		counter += 1
 		update_title(hwnd, counter)
 	}
@@ -42,14 +42,14 @@ handle_mouse :: proc(
 	ui.mouse.event = .None
 
 	// Mouse capture
-	if !was_active && ui.active {
+	if was_active == 0 && ui.active != 0 {
 		win.SetCapture(hwnd)
-	} else if was_active && !ui.active && win.GetCapture() == hwnd {
+	} else if was_active != 0 && ui.active == 0 && win.GetCapture() == hwnd {
 		win.ReleaseCapture()
 	}
 
 	// mouse leave tracking
-	if !was_hovered && ui.hovered {
+	if was_hovered == 0 && ui.hovered != 0 {
 		track := win.TRACKMOUSEEVENT{
 			cbSize = size_of(win.TRACKMOUSEEVENT),
 			dwFlags = win.TME_LEAVE,
@@ -103,7 +103,7 @@ window_proc :: proc "system" (
 			}
 
 			gdi_draw_rect(dc, background)
-			gdi_draw_rect(dc, button_visual(&ui, rect))
+			gdi_draw_rect(dc, button_visual(&ui, Increment_ID, rect))
 			
 			return 0
 			
