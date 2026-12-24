@@ -13,30 +13,11 @@ import win "core:sys/windows"
 // 7. Build our first custom button.
 
 
-UI :: struct {
-	mouse: Mouse_Input,
-	hovered: bool,
-	active: bool,
-}
-
 // rectangle
 ui: UI
 
-Mouse_Event :: enum {
-	None,
-	Move,
-	Press,
-	Release,
-	Leave,
-	Cancel,
-}
+rect := Rect{100, 100, 300, 160}
 
-Mouse_Input :: struct {
-	x, y: i32,
-	event: Mouse_Event
-}
-
-rect := win.RECT{100, 100, 300, 160}
 counter: int
 
 handle_mouse :: proc(
@@ -80,37 +61,9 @@ handle_mouse :: proc(
 
 	// redraw only when visual state changes
 	if was_hovered != ui.hovered || was_active != ui.active {
-		win.InvalidateRect(hwnd, &rect, false) 
+		bounds := win.RECT(rect)
+		win.InvalidateRect(hwnd, &bounds, false) 
 	}
-}
-
-button :: proc(ui: ^UI, rect: win.RECT) -> bool {
-	mouse := ui.mouse
-
-	switch mouse.event {
-		case .Move:
-			ui.hovered = contains(rect, mouse.x, mouse.y)
-
-		case .Press:
-			ui.hovered = contains(rect, mouse.x, mouse.y)
-			ui.active = ui.hovered
-
-		case .Release:
-			ui.hovered = contains(rect, mouse.x, mouse.y)
-			clicked := ui.active && ui.hovered
-			ui.active = false
-
-			return clicked
-
-		case .Leave:
-			ui.hovered = false
-			
-		case .Cancel:
-			ui.active = false
-
-		case .None:
-	}
-	return false
 }
 
 update_title :: proc(hwnd: win.HWND, count: int) {
@@ -121,12 +74,6 @@ update_title :: proc(hwnd: win.HWND, count: int) {
 	wide_title := win.utf8_to_wstring(wide_buffer[:], title)
 
 	win.SetWindowTextW(hwnd, wide_title)
-}
-
-// "contextless"  means the procedure doesnt require oding implicit runtime context
-contains :: proc "contextless" (r: win.RECT, x, y: i32) -> bool {
-	return x >= r.left && x < r.right &&
-	       y >= r.top && y < r.bottom
 }
 
 // "system" the calling convention of the procedure, 
@@ -151,7 +98,7 @@ window_proc :: proc "system" (
 			defer win.EndPaint(hwnd, &ps)
 
 			background := Draw_Rect{
-				bounds = ps.rcPaint,
+				bounds = Rect(ps.rcPaint),
 				color = {30, 30, 30}
 			}
 
@@ -182,40 +129,6 @@ window_proc :: proc "system" (
 	}
 
 	return win.DefWindowProcW(hwnd, msg, wp, lp)
-}
-
-Color :: struct {
-	r, g, b: u8
-}
-
-Draw_Rect :: struct {
-	bounds: win.RECT,
-	color: Color, 
-}
-
-button_visual :: proc(ui: ^UI, bounds: win.RECT) -> Draw_Rect {
-	color := Color{40, 140, 180}
-
-	if ui.active && ui.hovered {
-		color = {20, 100, 140}
-	} else if ui.hovered {
-		color = {60, 180, 220}
-	}
-
-	return Draw_Rect{
-		bounds = bounds, 
-		color = color,
-	}
-}
-
-gdi_draw_rect :: proc(dc: win.HDC, cmd: Draw_Rect) {
-	brush := win.HBRUSH(win.GetStockObject(win.DC_BRUSH))
-
-	c := cmd.color
-	bounds := cmd.bounds
-
-	win.SetDCBrushColor(dc, win.RGB(c.r, c.g, c.b))
-	win.FillRect(dc, &bounds, brush)
 }
 
 main :: proc() {
