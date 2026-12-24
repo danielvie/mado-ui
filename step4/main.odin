@@ -39,6 +39,51 @@ Mouse_Input :: struct {
 rect := win.RECT{100, 100, 300, 160}
 counter: int
 
+handle_mouse :: proc(
+	hwnd: win.HWND,
+	event: Mouse_Event,
+	lp: win.LPARAM = 0,
+) {
+	was_hovered := ui.hovered
+	was_active := ui.active 
+
+	ui.mouse = Mouse_Input{
+		x = win.GET_X_LPARAM(lp),
+		y = win.GET_Y_LPARAM(lp),
+		event = event,
+	}
+
+	if button(&ui, rect) {
+		counter += 1
+		update_title(hwnd, counter)
+	}
+
+	ui.mouse.event = .None
+
+	// Mouse capture
+	if !was_active && ui.active {
+		win.SetCapture(hwnd)
+	} else if was_active && !ui.active && win.GetCapture() == hwnd {
+		win.ReleaseCapture()
+	}
+
+	// mouse leave tracking
+	if !was_hovered && ui.hovered {
+		track := win.TRACKMOUSEEVENT{
+			cbSize = size_of(win.TRACKMOUSEEVENT),
+			dwFlags = win.TME_LEAVE,
+			hwndTrack = hwnd,
+		}
+
+		win.TrackMouseEvent(&track)
+	}
+
+	// redraw only when visual state changes
+	if was_hovered != ui.hovered || was_active != ui.active {
+		win.InvalidateRect(hwnd, &rect, false) 
+	}
+}
+
 button :: proc(ui: ^UI, rect: win.RECT) -> bool {
 	mouse := ui.mouse
 
@@ -105,99 +150,72 @@ window_proc :: proc "system" (
 			dc := win.BeginPaint(hwnd, &ps)
 			defer win.EndPaint(hwnd, &ps)
 
-			brush := win.HBRUSH(win.GetStockObject(win.DC_BRUSH))
+			background := Draw_Rect{
+				bounds = ps.rcPaint,
+				color = {30, 30, 30}
+			}
 
-			// draw background
-			win.SetDCBrushColor(dc, win.RGB(30, 30, 30))
-			win.FillRect(dc, &ps.rcPaint, brush)
+			gdi_draw_rect(dc, background)
+			gdi_draw_rect(dc, button_visual(&ui, rect))
 			
-			// draw rectangle
-			color := win.RGB(40, 140, 180)
-			if ui.active && ui.hovered {
-				color = win.RGB(20, 100, 140)
-			} else if ui.hovered {
-				color = win.RGB(60, 180, 220)
-			} 
-			
-			win.SetDCBrushColor(dc, color)
-			win.FillRect(dc, &rect, brush)
-
 			return 0
 			
 		case win.WM_MOUSEMOVE:
-			x := win.GET_X_LPARAM(lp)
-			y := win.GET_Y_LPARAM(lp)
-
-			is_hovered := contains(rect, x, y)
-
-			if ui.hovered != is_hovered {
-				ui.hovered = is_hovered
-
-				if ui.hovered {
-					track := win.TRACKMOUSEEVENT{
-						cbSize    = size_of(win.TRACKMOUSEEVENT),
-						dwFlags   = win.TME_LEAVE,
-						hwndTrack = hwnd,
-					}
-
-					win.TrackMouseEvent(&track)
-				}
-				
-				win.InvalidateRect(hwnd, &rect, false)
-			}
-
+			handle_mouse(hwnd, .Move, lp)
 			return 0
 
 		case win.WM_MOUSELEAVE:
-			if ui.hovered {
-				ui.hovered = false
-				win.InvalidateRect(hwnd, &rect, false)
-			}
-
+			handle_mouse(hwnd, .Leave)
 			return 0
 
 		case win.WM_LBUTTONDOWN:
-			x := win.GET_X_LPARAM(lp)
-			y := win.GET_Y_LPARAM(lp)
-
-			if contains(rect, x, y) {
-				ui.active = true
-				win.SetCapture(hwnd)
-				win.InvalidateRect(hwnd, &rect, false)
-			}
-
+			handle_mouse(hwnd, .Press, lp)
 			return 0
 
 		case win.WM_LBUTTONUP:
-			x := win.GET_X_LPARAM(lp)
-			y := win.GET_Y_LPARAM(lp)
-			
-			if  ui.active {
-				ui.hovered = contains(rect, x, y)
-				ui.active = false
-				
-				win.ReleaseCapture()
-
-				if ui.hovered {
-					counter += 1
-					update_title(hwnd, counter)
-				}
-				
-				win.InvalidateRect(hwnd, &rect, false)
-			}
-			
+			handle_mouse(hwnd, .Release, lp)
 			return 0
 
 		case win.WM_CAPTURECHANGED:
-			if ui.active {
-				ui.active = false
-				win.InvalidateRect(hwnd, &rect, false)
-			}
-
+			handle_mouse(hwnd, .Cancel)
 			return 0
 	}
 
 	return win.DefWindowProcW(hwnd, msg, wp, lp)
+}
+
+Color :: struct {
+	r, g, b: u8
+}
+
+Draw_Rect :: struct {
+	bounds: win.RECT,
+	color: Color, 
+}
+
+button_visual :: proc(ui: ^UI, bounds: win.RECT) -> Draw_Rect {
+	color := Color{40, 140, 180}
+
+	if ui.active && ui.hovered {
+		color = {20, 100, 140}
+	} else if ui.hovered {
+		color = {60, 180, 220}
+	}
+
+	return Draw_Rect{
+		bounds = bounds, 
+		color = color,
+	}
+}
+
+gdi_draw_rect :: proc(dc: win.HDC, cmd: Draw_Rect) {
+	brush := win.HBRUSH(win.GetStockObject(win.DC_BRUSH))
+
+	c := cmd.color
+	bounds := cmd.bounds
+
+	win.SetDCBrushColor(dc, win.RGB(c.r, c.g, c.b))
+	win.FillRect(dc, &bounds, brush)
 }
 
 main :: proc() {
