@@ -20,12 +20,14 @@ Record the last completed change, any work in progress or blocker, the relevant 
 
 ## Current checkpoint
 
-**Completed: 9.5, separate UI geometry from Win32.** The working app is in `step4/`. One custom rectangle increments the title-bar counter when pressed and released inside. The UI uses its own `Rect`, `Color` and `Draw_Rect` types.
+**Completed: 10.2, two buttons with stable IDs.** The working app is in `step4/`. The left rectangle increments the title-bar counter and the right decrements it. The UI uses its own `Rect`, `Color` and `Draw_Rect` types.
 
 - `step4/main.odin`: Win32 message loop, mouse translation and capture, counter, title and paint dispatch. `handle_mouse` calls `button` on input; `WM_PAINT` calls `button_visual` separately.
 - `step4/ui.odin`: platform-independent hit testing, input, button behavior and visual description. `UI.hovered` and `UI.active` are `Widget_ID` values. Zero means no widget.
 - `step4/gdi.odin`: `gdi_draw_rect` converts the UI bounds to `win.RECT` and draws with GDI.
 
-**10.1, stable widget IDs: implemented, runtime check pending.** Daniel uses `Increment_ID` for input and painting. The mouse leave tracking condition is already correct in `step4/main.odin` in `handle_mouse`, below `// mouse leave tracking`. `odin check step4` passed. The current code draws a plain rectangle and handles mouse input, despite the README mentioning a plus sign and Space.
+Daniel fixed the second `button` call to pass `Decrement_ID`. `odin check step4` passed. Synthetic Win32 messages against the corrected build confirmed left adds one, right subtracts one and both cross-button drags leave the count unchanged. Daniel also reports it works.
 
-**Next:** Verify the first button still hovers and clicks correctly at runtime. Then add a second button with its own ID and redraw both when state changes. Pressing one and releasing over the other must fire neither.
+**10.3, pair each ID with its bounds: awaiting Daniel's implementation.** Add `Button_Spec` in `step4/ui.odin` and pass it to `button` and `button_visual`. In `step4/main.odin`, replace the two rectangle globals with `increment` and `decrement` specs. Use the same specs for input, invalidation and painting. Interaction state stays in `UI`.
+
+**Next:** Review the saved refactor, run `odin check step4` and verify the two clicks and both cross-button drags still behave as in 10.2.

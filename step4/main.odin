@@ -12,12 +12,14 @@ import win "core:sys/windows"
 // 6. Handle mouse input.
 // 7. Build our first custom button.
 
-
 Increment_ID :: Widget_ID(1)
+Decrement_ID :: Widget_ID(2)
 
 // rectangle
 ui: UI
-rect := Rect{100, 100, 300, 160}
+rect_increment := Rect{100, 100, 300, 160}
+rect_decrement := Rect{320, 100, 520, 160}
+
 counter: int
 
 handle_mouse :: proc(
@@ -34,8 +36,13 @@ handle_mouse :: proc(
 		event = event,
 	}
 
-	if button(&ui, Increment_ID, rect) {
+	if button(&ui, Increment_ID, rect_increment) {
 		counter += 1
+		update_title(hwnd, counter)
+	}
+	
+	if button(&ui, Decrement_ID, rect_decrement) {
+		counter -= 1
 		update_title(hwnd, counter)
 	}
 
@@ -61,7 +68,10 @@ handle_mouse :: proc(
 
 	// redraw only when visual state changes
 	if was_hovered != ui.hovered || was_active != ui.active {
-		bounds := win.RECT(rect)
+		bounds := win.RECT(rect_increment)
+		win.InvalidateRect(hwnd, &bounds, false) 
+		
+		bounds = win.RECT(rect_decrement)
 		win.InvalidateRect(hwnd, &bounds, false) 
 	}
 }
@@ -103,7 +113,8 @@ window_proc :: proc "system" (
 			}
 
 			gdi_draw_rect(dc, background)
-			gdi_draw_rect(dc, button_visual(&ui, Increment_ID, rect))
+			gdi_draw_rect(dc, button_visual(&ui, Increment_ID, rect_increment))
+			gdi_draw_rect(dc, button_visual(&ui, Decrement_ID, rect_decrement))
 			
 			return 0
 			
