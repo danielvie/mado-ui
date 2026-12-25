@@ -17,8 +17,16 @@ Decrement_ID :: Widget_ID(2)
 
 // rectangle
 ui: UI
-rect_increment := Rect{100, 100, 300, 160}
-rect_decrement := Rect{320, 100, 520, 160}
+
+btn_increment := Button_Spec{
+	id = Increment_ID,
+	bounds = {100, 100, 300, 160}
+}
+
+btn_decrement := Button_Spec{
+	id = Decrement_ID,
+	bounds = {320, 100, 520, 160}
+}
 
 counter: int
 
@@ -36,12 +44,12 @@ handle_mouse :: proc(
 		event = event,
 	}
 
-	if button(&ui, Increment_ID, rect_increment) {
+	if button(&ui, btn_increment) {
 		counter += 1
 		update_title(hwnd, counter)
 	}
 	
-	if button(&ui, Decrement_ID, rect_decrement) {
+	if button(&ui, btn_decrement) {
 		counter -= 1
 		update_title(hwnd, counter)
 	}
@@ -68,10 +76,10 @@ handle_mouse :: proc(
 
 	// redraw only when visual state changes
 	if was_hovered != ui.hovered || was_active != ui.active {
-		bounds := win.RECT(rect_increment)
+		bounds := win.RECT(btn_increment.bounds)
 		win.InvalidateRect(hwnd, &bounds, false) 
 		
-		bounds = win.RECT(rect_decrement)
+		bounds = win.RECT(btn_decrement.bounds)
 		win.InvalidateRect(hwnd, &bounds, false) 
 	}
 }
@@ -113,8 +121,8 @@ window_proc :: proc "system" (
 			}
 
 			gdi_draw_rect(dc, background)
-			gdi_draw_rect(dc, button_visual(&ui, Increment_ID, rect_increment))
-			gdi_draw_rect(dc, button_visual(&ui, Decrement_ID, rect_decrement))
+			gdi_draw_rect(dc, button_visual(&ui, btn_increment))
+			gdi_draw_rect(dc, button_visual(&ui, btn_decrement))
 			
 			return 0
 			
