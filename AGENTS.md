@@ -20,14 +20,12 @@ Record the last completed change, any work in progress or blocker, the relevant 
 
 ## Current checkpoint
 
-**Completed: 10.5, center the row on resize.** The working app is in `step4/`. The left rectangle increments the title-bar counter and the right decrements it. The UI uses its own `Rect`, `Color` and `Draw_Rect` types.
+**Completed: 10.6, responsive sizing.** The working app is in `step4/`. The left rectangle increments the title-bar counter and the right decrements it. The UI uses its own `Rect`, `Color` and `Draw_Rect` types.
 
 - `step4/main.odin`: Win32 message loop, mouse translation and capture, counter, title and paint dispatch. `handle_mouse` calls `button` on input; `WM_PAINT` calls `button_visual` separately.
 - `step4/ui.odin`: platform-independent hit testing, input, button behavior and visual description. `UI.hovered` and `UI.active` are `Widget_ID` values. Zero means no widget.
 - `step4/gdi.odin`: `gdi_draw_rect` converts the UI bounds to `win.RECT` and draws with GDI.
 
-In `step4/main.odin`, `WM_SIZE` calls `layout_buttons` with the client width and invalidates the whole client area. `rect_right_of` in `step4/ui.odin` places the second 100-pixel button after a 20-pixel gap. `odin check step4` passed. Runtime pixel scans at y = 130 confirmed centering and clearing at client widths 784, 434 and 951. Synthetic clicks after resizing confirmed both actions and no response in the gap or at a vacated position. At 184 pixels wide the row starts at x = 0 and the right button is partially clipped.
+`WM_SIZE` calls `layout_buttons` in `step4/main.odin`. Daniel now clamps each button's width to 0–100 pixels after reserving the 20-pixel gap. `rect_right_of` in `step4/ui.odin` places the second button. `odin check step4` passed. Runtime pixel scans at y = 130 confirmed 82-pixel buttons at client widths 184 and 185, and 100-pixel buttons at 220 and 434. Synthetic clicks on both sides of each gap boundary confirmed both buttons fire correctly and the gap does not.
 
-**10.6, responsive sizing: awaiting Daniel's implementation.** In `step4/main.odin`, change `layout_buttons` to compute `width := clamp((client_width - gap) / 2, 0, max_width)` with `max_width :: 100` and the existing 20-pixel gap. The saved code still uses fixed widths. No 10.6 checks run yet.
-
-**Next:** Review the saved change, run `odin check step4` and verify the layout and hit targets after resizing. At client width 184, expect two 82-pixel buttons with a 20-pixel gap. At 220 and above, expect centered 100-pixel buttons.
+**Next: 11.1, Tab focus.** Introduce `UI.focused` as a separate `Widget_ID` and show a visible focus indicator as Tab cycles between buttons. No keyboard changes yet. `tasks/plan.md` outlines the proposed roadmap and `tasks/todo.md` lists checks for lessons 11 and 12.
