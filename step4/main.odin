@@ -20,12 +20,12 @@ ui: UI
 
 btn_increment := Button_Spec{
 	id = Increment_ID,
-	bounds = {100, 100, 300, 160}
+	bounds = {100, 100, 200, 160}
 }
 
 btn_decrement := Button_Spec{
 	id = Decrement_ID,
-	bounds = {320, 100, 520, 160}
+	bounds = rect_right_of(btn_increment.bounds, 20)
 }
 
 counter: int
