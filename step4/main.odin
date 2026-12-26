@@ -24,12 +24,14 @@ btn_decrement := Button_Spec{id = Decrement_ID}
 counter: int
 
 layout_buttons :: proc(client_width: i32) {
-	width  :: 100
-	height :: 60
-	gap    :: 20
+	max_width :: 100
+	height    :: 60
+	gap       :: 20
 
-	total_width := width * 2 + gap 
-	left := max(0, (client_width - i32(total_width)) / 2)
+	width := clamp((client_width - gap) / 2, 0, max_width)
+
+	total_width := width * 2 + gap
+	left := max(0, (client_width - total_width) / 2)
 	top: i32 = 100
 
 	btn_increment.bounds = Rect{

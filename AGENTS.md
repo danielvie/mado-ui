@@ -28,4 +28,6 @@ Record the last completed change, any work in progress or blocker, the relevant 
 
 In `step4/main.odin`, `WM_SIZE` calls `layout_buttons` with the client width and invalidates the whole client area. `rect_right_of` in `step4/ui.odin` places the second 100-pixel button after a 20-pixel gap. `odin check step4` passed. Runtime pixel scans at y = 130 confirmed centering and clearing at client widths 784, 434 and 951. Synthetic clicks after resizing confirmed both actions and no response in the gap or at a vacated position. At 184 pixels wide the row starts at x = 0 and the right button is partially clipped.
 
-**Next:** Teach how to shrink both buttons equally when the client is narrower than the 220-pixel row, keeping the normal width at 100 pixels and avoiding negative widths. No changes for this step yet.
+**10.6, responsive sizing: awaiting Daniel's implementation.** In `step4/main.odin`, change `layout_buttons` to compute `width := clamp((client_width - gap) / 2, 0, max_width)` with `max_width :: 100` and the existing 20-pixel gap. The saved code still uses fixed widths. No 10.6 checks run yet.
+
+**Next:** Review the saved change, run `odin check step4` and verify the layout and hit targets after resizing. At client width 184, expect two 82-pixel buttons with a 20-pixel gap. At 220 and above, expect centered 100-pixel buttons.
