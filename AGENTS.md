@@ -20,14 +20,12 @@ Record the last completed change, any work in progress or blocker, the relevant 
 
 ## Current checkpoint
 
-**Completed: 10.4, horizontal layout.** The working app is in `step4/`. The left rectangle increments the title-bar counter and the right decrements it. The UI uses its own `Rect`, `Color` and `Draw_Rect` types.
+**Completed: 10.5, center the row on resize.** The working app is in `step4/`. The left rectangle increments the title-bar counter and the right decrements it. The UI uses its own `Rect`, `Color` and `Draw_Rect` types.
 
 - `step4/main.odin`: Win32 message loop, mouse translation and capture, counter, title and paint dispatch. `handle_mouse` calls `button` on input; `WM_PAINT` calls `button_visual` separately.
 - `step4/ui.odin`: platform-independent hit testing, input, button behavior and visual description. `UI.hovered` and `UI.active` are `Widget_ID` values. Zero means no widget.
 - `step4/gdi.odin`: `gdi_draw_rect` converts the UI bounds to `win.RECT` and draws with GDI.
 
-Daniel narrowed `btn_increment` to 100 pixels and initialized `btn_decrement.bounds` with `rect_right_of(btn_increment.bounds, 20)`. `odin check step4` passed. Sampling the running window at y = 130 confirmed both buttons span 100 pixels (x = 100–199 and 220–319) with a 20-pixel gap.
+In `step4/main.odin`, `WM_SIZE` calls `layout_buttons` with the client width and invalidates the whole client area. `rect_right_of` in `step4/ui.odin` places the second 100-pixel button after a 20-pixel gap. `odin check step4` passed. Runtime pixel scans at y = 130 confirmed centering and clearing at client widths 784, 434 and 951. Synthetic clicks after resizing confirmed both actions and no response in the gap or at a vacated position. At 184 pixels wide the row starts at x = 0 and the right button is partially clipped.
 
-**10.5, center the row on resize: awaiting Daniel's implementation.** In `step4/main.odin`, keep only IDs in the global `Button_Spec` initializers. Add `layout_buttons` to compute both bounds from client width, and call it from `window_proc` on `WM_SIZE` before invalidating the whole client area. No resize implementation tested yet.
-
-**Next:** Review the saved code, run `odin check step4`, and verify initial placement, horizontal centering after resize, clearing old positions and click targets at the new positions.
+**Next:** Teach how to shrink both buttons equally when the client is narrower than the 220-pixel row, keeping the normal width at 100 pixels and avoiding negative widths. No changes for this step yet.

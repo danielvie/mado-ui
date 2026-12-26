@@ -18,17 +18,28 @@ Decrement_ID :: Widget_ID(2)
 // rectangle
 ui: UI
 
-btn_increment := Button_Spec{
-	id = Increment_ID,
-	bounds = {100, 100, 200, 160}
-}
-
-btn_decrement := Button_Spec{
-	id = Decrement_ID,
-	bounds = rect_right_of(btn_increment.bounds, 20)
-}
+btn_increment := Button_Spec{id = Increment_ID}
+btn_decrement := Button_Spec{id = Decrement_ID}
 
 counter: int
+
+layout_buttons :: proc(client_width: i32) {
+	width  :: 100
+	height :: 60
+	gap    :: 20
+
+	total_width := width * 2 + gap 
+	left := max(0, (client_width - i32(total_width)) / 2)
+	top: i32 = 100
+
+	btn_increment.bounds = Rect{
+		left, top, left + width, top + height,
+	}
+
+	btn_decrement.bounds = rect_right_of(
+		btn_increment.bounds, gap,
+	)
+}
 
 handle_mouse :: proc(
 	hwnd: win.HWND,
@@ -109,6 +120,14 @@ window_proc :: proc "system" (
 			win.PostQuitMessage(0)
 			return 0
 
+		case win.WM_SIZE:
+			client: win.RECT
+			win.GetClientRect(hwnd, &client)
+
+			layout_buttons(client.right - client.left)
+			win.InvalidateRect(hwnd, nil, false)
+			return 0
+			
 		case win.WM_PAINT:
 			ps: win.PAINTSTRUCT
 
