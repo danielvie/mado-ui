@@ -2,6 +2,18 @@ package main
 
 Widget_ID :: distinct u32
 
+rect_right_of :: proc "contextless" (r: Rect, gap: i32) -> Rect {
+	width := r.right - r.left
+	left := r.right + gap
+
+	return Rect{
+		left = left, 
+		top = r.top,
+		right = left + width,
+		bottom = r.bottom,
+	}
+}
+
 Button_Spec :: struct {
 	id: Widget_ID,
 	bounds: Rect,

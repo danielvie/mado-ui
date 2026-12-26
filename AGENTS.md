@@ -20,14 +20,14 @@ Record the last completed change, any work in progress or blocker, the relevant 
 
 ## Current checkpoint
 
-**Completed: 10.2, two buttons with stable IDs.** The working app is in `step4/`. The left rectangle increments the title-bar counter and the right decrements it. The UI uses its own `Rect`, `Color` and `Draw_Rect` types.
+**Completed: 10.3, pair each button's ID with its bounds.** The working app is in `step4/`. The left rectangle increments the title-bar counter and the right decrements it. The UI uses its own `Rect`, `Color` and `Draw_Rect` types.
 
 - `step4/main.odin`: Win32 message loop, mouse translation and capture, counter, title and paint dispatch. `handle_mouse` calls `button` on input; `WM_PAINT` calls `button_visual` separately.
 - `step4/ui.odin`: platform-independent hit testing, input, button behavior and visual description. `UI.hovered` and `UI.active` are `Widget_ID` values. Zero means no widget.
 - `step4/gdi.odin`: `gdi_draw_rect` converts the UI bounds to `win.RECT` and draws with GDI.
 
-Daniel fixed the second `button` call to pass `Decrement_ID`. `odin check step4` passed. Synthetic Win32 messages against the corrected build confirmed left adds one, right subtracts one and both cross-button drags leave the count unchanged. Daniel also reports it works.
+Daniel defined `Button_Spec` in `step4/ui.odin`. `step4/main.odin` uses `btn_increment` and `btn_decrement` consistently for input, invalidation and painting. `odin check step4` passed. Synthetic Win32 messages against the refactored build confirmed left adds one, right subtracts one and both cross-button drags leave the count unchanged.
 
-**10.3, pair each ID with its bounds: awaiting Daniel's implementation.** Add `Button_Spec` in `step4/ui.odin` and pass it to `button` and `button_visual`. In `step4/main.odin`, replace the two rectangle globals with `increment` and `decrement` specs. Use the same specs for input, invalidation and painting. Interaction state stays in `UI`.
+**10.4, horizontal layout: in progress.** Daniel added `rect_right_of` in `step4/ui.odin`. `odin check step4` passed. The decrement button still uses hardcoded bounds in `step4/main.odin`. The helper has not been tested at runtime.
 
-**Next:** Review the saved refactor, run `odin check step4` and verify the two clicks and both cross-button drags still behave as in 10.2.
+**Next:** In `step4/main.odin`, replace `btn_decrement`'s bounds with `rect_right_of(btn_increment.bounds, 20)`. Run `odin check step4` and verify the layout is unchanged. Changing the first button's width before relaunch should keep both buttons equally wide with a 20-pixel gap.
